@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRAINDANCE LAB — 學習研究站</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Noto+Sans+TC:wght@300;400;500;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070b0f; --bg2: #0d1117; --bg3: #111820;
+    --cyan: #00f5d4; --cyan-dim: rgba(0,245,212,0.15); --cyan-glow: rgba(0,245,212,0.4);
+    --magenta: #ff2d78; --magenta-dim: rgba(255,45,120,0.12);
+    --yellow: #f7c948; --violet: #a78bfa; --green: #34d399;
+    --text: #c8d6e0; --text-dim: #5a7080;
+    --border: rgba(0,245,212,0.2); --border-hot: rgba(0,245,212,0.6);
+    --grid: rgba(0,245,212,0.04);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Noto Sans TC',sans-serif; font-weight:300; min-height:100vh; overflow-x:hidden; }
+  body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px); background-size:40px 40px; pointer-events:none; z-index:0; }
+  body::after { content:''; position:fixed; inset:0; background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.05) 2px,rgba(0,0,0,0.05) 4px); pointer-events:none; z-index:1; }
+  .container { position:relative; z-index:2; max-width:1100px; margin:0 auto; padding:40px 24px 80px; }
+  header { margin-bottom:48px; border-bottom:1px solid var(--border); padding-bottom:32px; }
+  .header-label { font-family:'Space Mono',monospace; font-size:11px; color:var(--cyan); letter-spacing:4px; text-transform:uppercase; margin-bottom:12px; opacity:.7; }
+  h1 { font-family:'Orbitron',monospace; font-size:clamp(28px,5vw,52px); font-weight:900; color:#fff; line-height:1; letter-spacing:-1px; animation:flicker 8s infinite; }
+  h1 span { color:var(--cyan); text-shadow:0 0 30px var(--cyan-glow),0 0 60px rgba(0,245,212,.2); }
+  .header-sub { margin-top:12px; font-size:13px; color:var(--text-dim); font-family:'Space Mono',monospace; }
+  .header-meta { display:flex; gap:24px; margin-top:20px; flex-wrap:wrap; }
+  .meta-item { display:flex; flex-direction:column; gap:2px; }
+  .meta-label { font-family:'Space Mono',monospace; font-size:10px; color:var(--text-dim); letter-spacing:2px; text-transform:uppercase; }
+  .meta-value { font-family:'Orbitron',monospace; font-size:18px; font-weight:700; color:var(--cyan); text-shadow:0 0 15px var(--cyan-glow); }
+  .global-progress { margin-bottom:48px; background:var(--bg3); border:1px solid var(--border); padding:20px 24px; position:relative; overflow:hidden; }
+  .global-progress::before { content:'NEURAL SYNC'; position:absolute; top:8px; right:16px; font-family:'Space Mono',monospace; font-size:9px; color:var(--text-dim); letter-spacing:3px; }
+  .progress-label { font-family:'Space Mono',monospace; font-size:11px; color:var(--text-dim); letter-spacing:2px; margin-bottom:10px; text-transform:uppercase; }
+  .progress-bar-wrap { background:rgba(0,0,0,.4); height:6px; width:100%; }
+  .progress-bar-fill { height:100%; background:linear-gradient(90deg,var(--cyan),var(--magenta)); transition:width .8s cubic-bezier(.16,1,.3,1); box-shadow:0 0 12px var(--cyan-glow); position:relative; animation:pulse-glow 3s ease-in-out infinite; }
+  .progress-bar-fill::after { content:''; position:absolute; right:0; top:-3px; width:2px; height:12px; background:#fff; box-shadow:0 0 8px #fff; }
+  .stats-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-bottom:48px; }
+  .stat-card { background:var(--bg2); border:1px solid var(--border); padding:16px 20px; position:relative; overflow:hidden; }
+  .stat-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:1px; background:linear-gradient(90deg,var(--cyan),transparent); }
+  .stat-label { font-family:'Space Mono',monospace; font-size:9px; color:var(--text-dim); letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+  .stat-value { font-family:'Orbitron',monospace; font-size:24px; font-weight:700; color:var(--cyan); text-shadow:0 0 15px var(--cyan-glow); }
+  .stat-unit { font-family:'Space Mono',monospace; font-size:11px; color:var(--text-dim); margin-top:4px; }
+  .phase { margin-bottom:40px; }
+  .phase-header { display:flex; align-items:flex-start; gap:16px; margin-bottom:20px; }
+  .phase-number { font-family:'Orbitron',monospace; font-size:11px; font-weight:700; color:var(--bg); background:var(--cyan); padding:4px 10px; letter-spacing:2px; flex-shrink:0; margin-top:2px; }
+  .phase-number.locked { background:var(--text-dim); }
+  .phase-title { font-family:'Space Mono',monospace; font-size:15px; font-weight:700; color:#fff; line-height:1.3; }
+  .phase-subtitle { font-size:12px; color:var(--text-dim); margin-top:4px; font-family:'Space Mono',monospace; }
+  .phase-duration { margin-left:auto; font-family:'Space Mono',monospace; font-size:11px; color:var(--yellow); flex-shrink:0; padding:4px 10px; border:1px solid rgba(247,201,72,.3); }
+  .track-label { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:3px; text-transform:uppercase; margin:20px 0 10px; display:flex; align-items:center; gap:10px; }
+  .track-label::after { content:''; flex:1; height:1px; background:var(--border); }
+  .track-label.main { color:var(--cyan); }
+  .track-label.support { color:var(--text-dim); opacity:.65; }
+  .curriculum-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:12px; }
+  .curriculum-item { background:var(--bg2); border:1px solid var(--border); padding:16px 20px; cursor:pointer; transition:all .2s; position:relative; overflow:hidden; }
+  .curriculum-item::before { content:''; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--cyan); transform:scaleY(0); transition:transform .2s; transform-origin:bottom; }
+  .curriculum-item.support-item::before { background:var(--text-dim); }
+  .curriculum-item:hover { border-color:var(--border-hot); background:var(--bg3); }
+  .curriculum-item:hover::before { transform:scaleY(1); }
+  .curriculum-item.completed { border-color:rgba(0,245,212,.4); background:rgba(0,245,212,.05); }
+  .curriculum-item.completed::before { transform:scaleY(1); }
+  .curriculum-item.locked { opacity:.4; cursor:not-allowed; }
+  .curriculum-item.locked:hover { border-color:var(--border); background:var(--bg2); }
+  .curriculum-item.locked:hover::before { transform:scaleY(0); }
+  .item-type { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px; }
+  .item-type.course { color:var(--cyan); } .item-type.book { color:var(--magenta); }
+  .item-type.practice { color:var(--yellow); } .item-type.video { color:var(--violet); }
+  .item-type.paper { color:var(--green); }
+  .item-header-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .item-week { font-family:'Space Mono',monospace; font-size:9px; color:var(--text-dim); border:1px solid var(--border); padding:1px 6px; letter-spacing:1px; }
+  .item-link { font-family:'Space Mono',monospace; font-size:9px; color:var(--cyan); text-decoration:none; border:1px solid rgba(0,245,212,.3); padding:2px 8px; transition:all .15s; letter-spacing:1px; }
+  .item-link:hover { background:var(--cyan); color:var(--bg); }
+  .item-title { font-size:14px; font-weight:500; color:#fff; line-height:1.4; margin-bottom:6px; }
+  .item-desc { font-size:12px; color:var(--text-dim); line-height:1.6; }
+  .item-footer { display:flex; align-items:center; justify-content:space-between; margin-top:12px; }
+  .item-duration { font-family:'Space Mono',monospace; font-size:10px; color:var(--text-dim); }
+  .item-check { width:18px; height:18px; border:1px solid var(--border-hot); display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .2s; }
+  .curriculum-item.completed .item-check { background:var(--cyan); border-color:var(--cyan); }
+  .item-check svg { display:none; }
+  .curriculum-item.completed .item-check svg { display:block; }
+  .schedule-section { margin-top:56px; margin-bottom:48px; }
+  .section-label { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:4px; color:var(--cyan); text-transform:uppercase; margin-bottom:20px; display:flex; align-items:center; gap:12px; }
+  .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+  .week-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; }
+  .week-nav-btn { font-family:'Space Mono',monospace; font-size:11px; padding:6px 16px; background:transparent; border:1px solid var(--border); color:var(--text-dim); cursor:pointer; letter-spacing:1px; transition:all .15s; white-space:nowrap; }
+  .week-nav-btn:hover { border-color:var(--cyan); color:var(--cyan); }
+  .week-nav-title { font-family:'Space Mono',monospace; font-size:11px; color:var(--cyan); letter-spacing:2px; text-align:center; flex:1; }
+  .week-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .day-col { display:flex; flex-direction:column; gap:6px; }
+  .day-label { font-family:'Space Mono',monospace; font-size:10px; color:var(--text-dim); text-align:center; letter-spacing:1px; padding:6px 0; border-bottom:1px solid var(--border); }
+  .day-label.today { color:var(--cyan); border-bottom-color:var(--cyan); }
+  .time-block { background:var(--bg2); border:1px solid var(--border); padding:8px; font-size:11px; line-height:1.4; color:var(--text-dim); min-height:60px; position:relative; transition:all .2s; }
+  .time-block.active { border-color:var(--cyan); background:var(--cyan-dim); color:var(--text); }
+  .time-block.weekend { border-color:rgba(255,45,120,.2); background:var(--magenta-dim); }
+  .time-block.weekend.active { border-color:var(--magenta); }
+  .time-block.done { border-color:rgba(0,245,212,.5); background:rgba(0,245,212,.06); opacity:.75; }
+  .time-block.missed { border-color:rgba(255,45,120,.4); background:rgba(255,45,120,.05); }
+  .time-block.setup { opacity:.35; border-style:dashed; }
+  .block-time { font-family:'Space Mono',monospace; font-size:9px; color:var(--text-dim); margin-bottom:4px; letter-spacing:1px; }
+  .block-content { font-size:11px; color:var(--text); white-space:pre-line; }
+  .block-badge { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:2px; padding:2px 6px; display:inline-block; margin-bottom:6px; }
+  .done-badge { color:var(--cyan); border:1px solid rgba(0,245,212,.3); }
+  .missed-badge { color:var(--magenta); border:1px solid rgba(255,45,120,.3); }
+  .setup-badge { color:var(--text-dim); border:1px solid var(--border); }
+  .block-tag { font-family:'Space Mono',monospace; font-size:9px; color:var(--cyan); opacity:.6; margin-top:6px; letter-spacing:1px; }
+  .task-list { margin-top:10px; display:flex; flex-direction:column; gap:6px; }
+  .task-item { display:flex; align-items:flex-start; gap:7px; font-family:'Space Mono',monospace; font-size:10px; color:var(--text-dim); cursor:pointer; line-height:1.5; transition:color .15s; }
+  .task-item input[type=checkbox] { appearance:none; width:11px; height:11px; border:1px solid var(--border-hot); background:transparent; cursor:pointer; flex-shrink:0; margin-top:2px; transition:all .15s; }
+  .task-item input[type=checkbox]:checked { background:var(--cyan); border-color:var(--cyan); }
+  .task-item.checked { color:var(--cyan); opacity:.6; text-decoration:line-through; }
+  .task-progress { margin-top:8px; font-family:'Space Mono',monospace; font-size:10px; color:var(--text-dim); letter-spacing:1px; }
+  .journal-section { margin-top:0; }
+  .journal-entries { display:flex; flex-direction:column; gap:12px; margin-bottom:20px; max-height:360px; overflow-y:auto; padding-right:4px; }
+  .journal-entries::-webkit-scrollbar { width:2px; }
+  .journal-entries::-webkit-scrollbar-track { background:var(--bg2); }
+  .journal-entries::-webkit-scrollbar-thumb { background:var(--border-hot); }
+  .journal-entry { background:var(--bg2); border:1px solid var(--border); padding:16px 20px; }
+  .entry-date { font-family:'Space Mono',monospace; font-size:10px; color:var(--cyan); margin-bottom:8px; letter-spacing:2px; }
+  .entry-text { font-size:13px; color:var(--text); line-height:1.7; }
+  .entry-tags { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+  .tag { font-family:'Space Mono',monospace; font-size:9px; padding:2px 8px; border:1px solid var(--border); color:var(--text-dim); letter-spacing:1px; }
+  .journal-input-area { background:var(--bg2); border:1px solid var(--border); padding:16px 20px; transition:border-color .2s; }
+  .journal-input-area:focus-within { border-color:var(--border-hot); }
+  .journal-textarea { width:100%; background:transparent; border:none; outline:none; color:var(--text); font-family:'Noto Sans TC',sans-serif; font-size:13px; line-height:1.7; resize:none; min-height:80px; }
+  .journal-textarea::placeholder { color:var(--text-dim); }
+  .input-footer { display:flex; align-items:center; justify-content:space-between; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+  .input-tags { display:flex; gap:6px; flex-wrap:wrap; }
+  .tag-btn { font-family:'Space Mono',monospace; font-size:9px; padding:3px 10px; border:1px solid var(--border); color:var(--text-dim); background:transparent; cursor:pointer; letter-spacing:1px; transition:all .15s; }
+  .tag-btn:hover,.tag-btn.selected { border-color:var(--cyan); color:var(--cyan); }
+  .submit-btn { font-family:'Space Mono',monospace; font-size:11px; padding:8px 20px; background:var(--cyan); color:var(--bg); border:none; cursor:pointer; letter-spacing:2px; text-transform:uppercase; font-weight:700; transition:all .2s; }
+  .submit-btn:hover { background:#fff; box-shadow:0 0 20px var(--cyan-glow); }
+  .sep { border:none; border-top:1px solid var(--border); margin:48px 0; }
+  .dev-panel { position:fixed; bottom:24px; right:24px; background:#0a0f14; border:1px solid var(--magenta); padding:20px 24px; z-index:100; width:min(520px,92vw); box-shadow:0 0 40px rgba(255,45,120,.2); }
+  .dev-title { font-family:'Orbitron',monospace; font-size:11px; color:var(--magenta); letter-spacing:3px; margin-bottom:16px; }
+  .dev-row { display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .dev-label { font-family:'Space Mono',monospace; font-size:10px; color:var(--text-dim); min-width:56px; }
+  .dev-input { font-family:'Space Mono',monospace; font-size:11px; background:var(--bg2); border:1px solid var(--border); color:var(--text); padding:4px 8px; outline:none; }
+  .dev-btn { font-family:'Space Mono',monospace; font-size:10px; padding:4px 10px; background:transparent; border:1px solid var(--border); color:var(--text-dim); cursor:pointer; letter-spacing:1px; transition:all .15s; white-space:nowrap; }
+  .dev-btn:hover { border-color:var(--cyan); color:var(--cyan); }
+  .dev-btn.danger { border-color:rgba(255,45,120,.4); color:rgba(255,45,120,.7); }
+  .dev-btn.danger:hover { border-color:var(--magenta); color:var(--magenta); }
+  .dev-log { font-family:'Space Mono',monospace; font-size:10px; color:var(--text-dim); margin-top:12px; padding-top:10px; border-top:1px solid var(--border); min-height:20px; word-break:break-all; }
+  @keyframes flicker { 0%,100%{opacity:1} 92%{opacity:1} 93%{opacity:.7} 94%{opacity:1} 96%{opacity:.8} 97%{opacity:1} }
+  @keyframes pulse-glow { 0%,100%{box-shadow:0 0 10px var(--cyan-glow)} 50%{box-shadow:0 0 25px var(--cyan-glow),0 0 50px rgba(0,245,212,.1)} }
+  @media(max-width:600px){.week-grid{grid-template-columns:repeat(4,1fr)}.curriculum-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="header-label">// RESEARCH STATION — BRAINDANCE LAB</div>
+  <h1>EMMA's <span>NEURAL</span><br>LEARNING OS</h1>
+  <div class="header-sub">// 目標：設計可以影響人類自我感（self-perception）的體驗系統</div>
+  <div class="header-meta">
+    <div class="meta-item"><span class="meta-label">目前階段</span><span class="meta-value" id="currentPhase">Phase 01</span></div>
+    <div class="meta-item"><span class="meta-label">完成項目</span><span class="meta-value" id="completedCount">0</span></div>
+    <div class="meta-item"><span class="meta-label">總進度</span><span class="meta-value" id="progressPct">0%</span></div>
+    <div class="meta-item"><span class="meta-label">累計時數</span><span class="meta-value" id="totalHours">0h</span></div>
+  </div>
+</header>
+
+<div class="global-progress">
+  <div class="progress-label">// OVERALL SYNC PROGRESS</div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="globalBar" style="width:0%"></div></div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card"><div class="stat-label">本週學習</div><div class="stat-value" id="weekHours">0</div><div class="stat-unit">小時 / 目標 10h</div></div>
+  <div class="stat-card"><div class="stat-label">連續天數</div><div class="stat-value" id="streak">0</div><div class="stat-unit">天連續學習</div></div>
+  <div class="stat-card"><div class="stat-label">日誌筆記</div><div class="stat-value" id="noteCount">0</div><div class="stat-unit">篇研究日誌</div></div>
+  <div class="stat-card"><div class="stat-label">剩餘天數</div><div class="stat-value" id="daysLeft">—</div><div class="stat-unit">至第一階段結束</div></div>
+</div>
+
+<div class="schedule-section">
+  <div class="section-label">本週排程</div>
+  <div class="week-nav">
+    <button class="week-nav-btn" onclick="shiftWeek(-1)">← 上一週</button>
+    <div class="week-nav-title" id="weekNavTitle"></div>
+    <button class="week-nav-btn" onclick="shiftWeek(1)">下一週 →</button>
+  </div>
+  <div class="week-grid" id="weekGrid"></div>
+</div>
+
+<hr class="sep">
+
+<div class="phase" id="phase1">
+  <div class="phase-header">
+    <div class="phase-number">PHASE 01</div>
+    <div>
+      <div class="phase-title">感知地基：Embodiment 核心 × 數學語言</div>
+      <div class="phase-subtitle">// 主線：感知科學論文與概念｜副線：數學工具（並行，不強迫趕進度）</div>
+    </div>
+    <div class="phase-duration">3–4 個月</div>
+  </div>
+  <div id="grid1"></div>
+</div>
+
+<hr class="sep">
+
+<div class="phase" id="phase2">
+  <div class="phase-header">
+    <div class="phase-number locked">PHASE 02</div>
+    <div>
+      <div class="phase-title">進入核心：計算神經科學 × 訊號</div>
+      <div class="phase-subtitle">// 理解訊號、感知機制、與大腦如何預測現實</div>
+    </div>
+    <div class="phase-duration">4–6 個月</div>
+  </div>
+  <div class="curriculum-grid" id="grid2"></div>
+</div>
+
+<hr class="sep">
+
+<div class="phase" id="phase3">
+  <div class="phase-header">
+    <div class="phase-number locked">PHASE 03</div>
+    <div>
+      <div class="phase-title">技術會合：圖形 × BCI × XR 設計</div>
+      <div class="phase-subtitle">// 把神經科學理解接回技術創造，開始製作原型</div>
+    </div>
+    <div class="phase-duration">持續進行</div>
+  </div>
+  <div class="curriculum-grid" id="grid3"></div>
+</div>
+
+<hr class="sep">
+
+<div class="journal-section">
+  <div class="section-label">研究日誌</div>
+  <div class="journal-entries" id="journalEntries"></div>
+  <div class="journal-input-area">
+    <textarea class="journal-textarea" id="journalInput" placeholder="今天學了什麼？這週的知識可以怎麼用在你的系統上？有什麼疑問？"></textarea>
+    <div class="input-footer">
+      <div class="input-tags" id="tagBtns"></div>
+      <button class="submit-btn" onclick="addJournalEntry()">記錄 →</button>
+    </div>
+  </div>
+</div>
+
+<div id="devPanel" class="dev-panel" style="display:none">
+  <div class="dev-title">// DEV MODE <span id="devModeIndicator"></span></div>
+  <div class="dev-row">
+    <span class="dev-label">模擬日期</span>
+    <input type="date" id="devDateInput" class="dev-input" value="2026-04-28">
+    <button class="dev-btn" onclick="devSetDate()">套用</button>
+    <button class="dev-btn danger" onclick="devResetDate()">還原今天</button>
+  </div>
+  <div class="dev-row">
+    <span class="dev-label">快速跳轉</span>
+    <button class="dev-btn" onclick="devJumpTo('2026-04-27')">4/27 週日</button>
+    <button class="dev-btn" onclick="devJumpTo('2026-04-28')">4/28 週一</button>
+    <button class="dev-btn" onclick="devJumpTo('2026-05-05')">5/5 第2週</button>
+  </div>
+  <div class="dev-row">
+    <span class="dev-label">資料操作</span>
+    <button class="dev-btn danger" onclick="devClearAll()">清除所有記錄</button>
+    <button class="dev-btn" onclick="devDumpData()">印出目前資料</button>
+  </div>
+  <div class="dev-log" id="devLog">// 等待操作...</div>
+</div>
+
+</div>
+<script>
+const curriculum = {
+  main1: [
+    { type:'video', title:'Anil Seth：你的大腦如何製造現實', desc:'18分鐘 TED Talk。整個感知科學最好的入口——感知不是現實的鏡子，而是大腦的「受控幻覺」。建立所有後續知識的框架，第一週必看。', duration:'週一 / 22:00–22:30', id:'anil_seth', week:'第1週（週一）', link:'https://www.ted.com/talks/anil_seth_your_brain_hallucinates_your_conscious_reality' },
+    { type:'paper', title:'Botvinick & Cohen 1998：Rubber Hand Illusion', desc:'只有兩頁的論文，卻是整個 Embodiment 領域的原點。讀懂三個關鍵變數（同步性、空間鄰近、視覺主導），你的系統設計才有根據。', duration:'週二 / 22:00–23:00', id:'rhi_paper', week:'第1週（週二）', link:'https://www.nature.com/articles/25247' },
+    { type:'paper', title:'Ehrsson 2007：VR 誘發 Out-of-Body Experience', desc:'發表在 Science 的實驗。第三人稱視角 + 同步觸覺 = 自我位置錯亂。直接對應你的 perspective switching 模組——讀完你會知道為什麼要這樣設計。', duration:'週一～三 / 22:00–23:00', id:'ehrsson', week:'第2週', link:'https://www.science.org/doi/10.1126/science.1142175' },
+    { type:'paper', title:'Haggard 2017：Ownership vs Agency 的區別', desc:'「這個身體是我的」和「我在控制這個身體」是不同的神經機制。你的系統同時操控兩者，但方法不同——搞混就會設計錯方向。', duration:'週二 / 22:00–23:00', id:'haggard', week:'第2週（週二）' },
+    { type:'practice', title:'設計對照表：模組 × 論文 × 神經機制', desc:'把你的三個系統模組（camera lag / hand delay / audio desync）各自對應到一篇論文的實驗設計和神經機制。這張表是你 SOP 的核心論述，也是你知道自己在做什麼的證明。', duration:'週五 / 22:00–23:00', id:'design_map', week:'第2週（週五）' },
+    { type:'video', title:'Blanke Lab：Full-body Ownership 系列', desc:'Olaf Blanke 的演講或 review。建立整體 Embodiment 地圖——從 Rubber Hand 到全身錯覺到 OBE，看清楚這個領域的輪廓和你的位置。', duration:'週一 / 22:00–23:00', id:'blanke', week:'第3週（週一）' },
+    { type:'book', title:'Surfing Uncertainty（Andy Clark）', desc:'預測處理理論——大腦不是被動接收感知，而是主動在預測現實。你的系統本質上是在製造無法被修正的預測誤差。理解「為什麼」這些錯覺會發生。', duration:'週末 / 選讀', id:'surfing_unc', week:'第3週起' },
+  ],
+  support1: [
+    { type:'book', title:'《微積分的力量》Steven Strogatz', desc:'每週三讀 1–2 章，配合感知科學主線學習。用歷史故事理解微積分「為什麼存在」——不是為了考試，而是有一天能讀懂感知模型的數學語言。預計 6–8 週讀完。', duration:'週三 / 22:00–23:00（固定）', id:'strogatz', week:'第1週起（週三，持續）' },
+    { type:'video', title:'3B1B：微積分的本質', desc:'10集，週末選修，不強制打卡。視覺動畫讓你「看見」微積分在說什麼——配合《微積分的力量》一起看效果最好。不要為了看這個而擠壓主線。', duration:'週末 / 選修', id:'3b1b_calc', week:'第1–4週（週末選修）', link:'https://www.youtube.com/playlist?list=PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr' },
+    { type:'video', title:'3B1B：線性代數的本質', desc:'16集，週末選修。幾何動畫讓你看見矩陣變換——和你的3D渲染直接連結。等感知科學主線穩定後再認真推進。', duration:'週末 / 選修', id:'3b1b_linalg', week:'第2–6週（週末選修）', link:'https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab' },
+    { type:'practice', title:'每週概念連結：知識落地練習', desc:'週日花 15 分鐘寫一句話：「這週學的感知科學 / 數學，可以用在我的系統哪裡？」強迫大腦做應用連結，是整個學習計畫最重要的一步。', duration:'週日 / 15分鐘', id:'weekly_log', week:'每週（週日）' },
+  ],
+  2: [
+    { type:'course', title:'計算神經科學（Coursera）', desc:'Dayan & Abbott. 神經元模型、編碼解碼、網絡動力學。Phase 1 打好再進來。', duration:'平日 / 1h', id:'compneuro', week:'第13週起' },
+    { type:'course', title:'訊號與系統基礎', desc:'傅立葉轉換、濾波器——理解感官訊號如何被大腦處理和重建。', duration:'平日 / 1h', id:'signals', week:'第16週起' },
+    { type:'book', title:'The Case Against Reality（Donald Hoffman）', desc:'意識、感知與現實的哲學邊界。配合計算神經科學一起讀，哲學層次補強。', duration:'週末', id:'car', week:'第13週起' },
+    { type:'practice', title:'Python 神經模型實作', desc:'用 numpy 實作簡單神經元模型，把數學變成可跑的程式，感受計算和感知的連結。', duration:'週末 / 3h', id:'pyneuro', week:'第15週起' },
+  ],
+  3: [
+    { type:'course', title:'圖形學深化：光線追蹤原理', desc:'從你現有的渲染基礎，深入理解光與感知的物理關係。這時候你會有完全不同的視角。', duration:'持續', id:'rt', week:'第25週起' },
+    { type:'course', title:'BCI 基礎：OpenBCI 文獻', desc:'腦機介面的現況、原理，和體驗設計的交會點。開始讀 paper。', duration:'持續', id:'bci', week:'第25週起' },
+    { type:'practice', title:'第一個 Embodiment Prototype', desc:'整合所有學到的東西，製作 Embodiment Illusion System。所有學習的終點也是起點。', duration:'持續', id:'proto', week:'第30週起' },
+  ]
+};
+
+const tags = ['感知科學','數學','神經科學','哲學','圖形學','BCI','突破','疑問','系統設計'];
+const DAY_NAMES = ['一','二','三','四','五','六','日'];
+const IS_WEEKEND = [false,false,false,false,false,true,true];
+const OFFICIAL_START = new Date('2026-04-27T00:00:00');
+
+const DAILY_TEMPLATE = [
+  { time:'22:00–23:00', content:'感知科學主線', hours:1, tag:'感知科學 // 主線',
+    tasks:[{id:'mon_1',label:'閱讀 / 觀看當週指定論文或影片'},{id:'mon_2',label:'寫下一句話：學到什麼核心概念'},{id:'mon_3',label:'有不懂的地方記下來，明天查'}] },
+  { time:'22:00–23:00', content:'感知科學主線', hours:1, tag:'感知科學 // 主線',
+    tasks:[{id:'tue_1',label:'閱讀 / 觀看當週指定論文或影片'},{id:'tue_2',label:'補查昨天記下的疑問'},{id:'tue_3',label:'用自己的話解釋這個概念'}] },
+  { time:'22:00–23:00', content:'《微積分的力量》', hours:1, tag:'數學工具 // 副線（固定）',
+    tasks:[{id:'wed_1',label:'讀完 1–2 章（約 20–30 頁）'},{id:'wed_2',label:'記下一個「原來如此」的瞬間'},{id:'wed_3',label:'思考：這個數學概念和感知有什麼關係？'}] },
+  { time:'22:00–23:00', content:'感知科學主線', hours:1, tag:'感知科學 // 主線',
+    tasks:[{id:'thu_1',label:'閱讀 / 觀看當週指定論文或影片'},{id:'thu_2',label:'整理本週已讀的核心概念（3點以內）'}] },
+  { time:'22:00–23:00', content:'設計筆記 / 知識整合', hours:1, tag:'系統設計 // 連結',
+    tasks:[{id:'fri_1',label:'把本週學到的對應到系統某個模組'},{id:'fri_2',label:'更新設計對照表或研究日誌'},{id:'fri_3',label:'想一個下週想深挖的問題'}] },
+  { time:'自由安排', content:'選修：3B1B 影片\n（不強制打卡）', hours:1, tag:'數學工具 // 選修',
+    tasks:[{id:'sat_1',label:'（選修）看 2 集 3B1B 微積分 或 線性代數'},{id:'sat_2',label:'（選修）畫出這週某概念的示意圖'}] },
+  { time:'自由安排', content:'概念日誌 + 選讀', hours:1, tag:'反思 // 落地',
+    tasks:[{id:'sun_1',label:'寫週記：這週的知識，可以用在系統哪裡？'},{id:'sun_2',label:'（選修）讀 Surfing Uncertainty 或感知書籍'}] },
+];
+
+const STORAGE_KEY = 'braindance_lab_v3';
+function loadData() {
+  try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY)); return s || {completed:{},journal:[],dailyChecks:{},taskChecks:{},startDate:'2026-04-27'}; }
+  catch { return {completed:{},journal:[],dailyChecks:{},taskChecks:{},startDate:'2026-04-27'}; }
+}
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+let data = loadData(), selectedTags = [], weekOffset = 0;
+
+function getWeekDays(offset) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dow = today.getDay();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() + (dow===0?-6:1-dow) + offset*7);
+  const startAdj = new Date(OFFICIAL_START);
+  const sd = startAdj.getDay();
+  startAdj.setDate(OFFICIAL_START.getDate()-(sd===0?6:sd-1));
+  const weekNum = Math.floor((monday-startAdj)/(7*86400000))+1;
+  return { days: Array.from({length:7},(_,i)=>{
+    const d = new Date(monday); d.setDate(monday.getDate()+i);
+    const dateKey = d.toISOString().slice(0,10);
+    const isToday = d.getTime()===today.getTime();
+    const isPast = d<today;
+    const isBeforeStart = d<OFFICIAL_START;
+    const tmplTasks = DAILY_TEMPLATE[i].tasks||[];
+    const allDone = tmplTasks.length>0 && tmplTasks.every(t=>data.taskChecks&&data.taskChecks[`${dateKey}_${t.id}`]);
+    const checked = allDone||!!(data.dailyChecks&&data.dailyChecks[dateKey]);
+    let status;
+    if(isBeforeStart) status='setup';
+    else if(isToday) status='today';
+    else if(isPast&&checked) status='done';
+    else if(isPast&&!checked) status='missed';
+    else status='future';
+    const tmpl = status==='setup'
+      ? {time:'—',content:'正式開始前\n自由 / 熟悉工具',hours:0,tag:'準備期',tasks:[]}
+      : DAILY_TEMPLATE[i];
+    return {...tmpl,dateKey,dateStr:`${d.getMonth()+1}/${d.getDate()}`,dayLabel:DAY_NAMES[i],isWeekend:IS_WEEKEND[i],status,isToday};
+  }), weekNum, monday };
+}
+
+function makeItemEl(item, locked, isSupport) {
+  const completed = !!data.completed[item.id];
+  const div = document.createElement('div');
+  div.className = `curriculum-item${completed?' completed':''}${locked?' locked':''}${isSupport?' support-item':''}`;
+  const typeLabel = {course:'// COURSE',book:'// BOOK',practice:'// PRACTICE',video:'// VIDEO',paper:'// PAPER'}[item.type]||'// ITEM';
+  const linkBtn = item.link&&!locked ? `<a class="item-link" href="${item.link}" target="_blank" onclick="event.stopPropagation()">↗ 開啟</a>` : '';
+  div.innerHTML = `
+    <div class="item-header-row">
+      <div class="item-type ${item.type}">${typeLabel}</div>
+      ${item.week?`<span class="item-week">${item.week}</span>`:''}
+    </div>
+    <div class="item-title">${item.title}</div>
+    <div class="item-desc">${item.desc}</div>
+    <div class="item-footer">
+      <span class="item-duration">${item.duration}</span>
+      <div style="display:flex;gap:8px;align-items:center;">${linkBtn}
+        <div class="item-check"><svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4L3.5 6.5L9 1" stroke="#070b0f" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      </div>
+    </div>`;
+  if(!locked) div.addEventListener('click',()=>toggleItem(item.id));
+  return div;
+}
+
+function renderCurriculum() {
+  const g1 = document.getElementById('grid1'); g1.innerHTML='';
+  const ml = document.createElement('div'); ml.className='track-label main'; ml.textContent='主線 — 感知科學 · Embodiment 核心'; g1.appendChild(ml);
+  const mg = document.createElement('div'); mg.className='curriculum-grid'; curriculum.main1.forEach(i=>mg.appendChild(makeItemEl(i,false,false))); g1.appendChild(mg);
+  const sl = document.createElement('div'); sl.className='track-label support'; sl.textContent='副線 — 數學工具（並行，不強迫趕進度）'; g1.appendChild(sl);
+  const sg = document.createElement('div'); sg.className='curriculum-grid'; curriculum.support1.forEach(i=>sg.appendChild(makeItemEl(i,false,true))); g1.appendChild(sg);
+  [2,3].forEach(p=>{ const g=document.getElementById(`grid${p}`); g.innerHTML=''; curriculum[p].forEach(i=>g.appendChild(makeItemEl(i,true,false))); });
+}
+
+function toggleItem(id) { data.completed[id]=!data.completed[id]; saveData(); renderCurriculum(); updateStats(); }
+
+function updateStats() {
+  const all = [...curriculum.main1,...curriculum.support1,...curriculum[2],...curriculum[3]];
+  const total=all.length, done=all.filter(i=>data.completed[i.id]).length, pct=Math.round(done/total*100);
+  document.getElementById('completedCount').textContent=done;
+  document.getElementById('progressPct').textContent=pct+'%';
+  document.getElementById('globalBar').style.width=pct+'%';
+  document.getElementById('noteCount').textContent=data.journal.length;
+  const p1all=[...curriculum.main1,...curriculum.support1];
+  document.getElementById('currentPhase').textContent=p1all.filter(i=>data.completed[i.id]).length>=p1all.length?'Phase 02':'Phase 01';
+  const elapsed=Math.floor((Date.now()-new Date(data.startDate))/86400000);
+  document.getElementById('daysLeft').textContent=Math.max(0,120-elapsed);
+  const wd=getWeekDays(0).days;
+  document.getElementById('weekHours').textContent=wd.filter(d=>d.status==='done').reduce((s,d)=>s+d.hours,0);
+  document.getElementById('totalHours').textContent=Object.values(data.dailyChecks||{}).filter(Boolean).length+'h';
+  let streak=0; const todayStr=new Date().toISOString().slice(0,10); let cur=new Date();
+  while(true){ const k=cur.toISOString().slice(0,10); if(k>todayStr){cur.setDate(cur.getDate()-1);continue;} if(data.dailyChecks&&data.dailyChecks[k]){streak++;cur.setDate(cur.getDate()-1);}else break; }
+  document.getElementById('streak').textContent=streak;
+}
+
+function shiftWeek(d){ weekOffset+=d; renderWeek(); }
+function toggleTask(dateKey,taskId){
+  if(!data.taskChecks)data.taskChecks={};
+  const k=`${dateKey}_${taskId}`; data.taskChecks[k]=!data.taskChecks[k]; saveData(); renderWeek(); updateStats();
+}
+
+function renderWeek(){
+  const grid=document.getElementById('weekGrid'); grid.innerHTML='';
+  const {days,weekNum,monday}=getWeekDays(weekOffset);
+  const end=new Date(monday); end.setDate(monday.getDate()+6);
+  const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`;
+  document.getElementById('weekNavTitle').textContent=weekOffset===0?`▶ 本週　${fmt(monday)} – ${fmt(end)}`:weekNum>=1?`第 ${weekNum} 週　${fmt(monday)} – ${fmt(end)}`:`準備期　${fmt(monday)} – ${fmt(end)}`;
+  days.forEach(day=>{
+    const col=document.createElement('div'); col.className='day-col';
+    const lbl=document.createElement('div'); lbl.className=`day-label${day.isToday?' today':''}`; lbl.textContent=`週${day.dayLabel} ${day.dateStr}`; col.appendChild(lbl);
+    const block=document.createElement('div');
+    const cm={today:day.isWeekend?'time-block weekend active':'time-block active',done:'time-block done',missed:'time-block missed',setup:'time-block setup',future:day.isWeekend?'time-block weekend':'time-block'};
+    block.className=cm[day.status]||'time-block';
+    const bm={done:'<div class="block-badge done-badge">✓ 已完成</div>',missed:'<div class="block-badge missed-badge">→ 順延中</div>',setup:'<div class="block-badge setup-badge">◎ 準備中</div>'};
+    const tasks=day.tasks||[];
+    const doneCount=tasks.filter(t=>data.taskChecks&&data.taskChecks[`${day.dateKey}_${t.id}`]).length;
+    let taskHtml='';
+    if(day.isToday&&tasks.length>0){
+      taskHtml=`<div class="task-list">${tasks.map(t=>{const ck=!!(data.taskChecks&&data.taskChecks[`${day.dateKey}_${t.id}`]);return`<label class="task-item${ck?' checked':''}"><input type="checkbox"${ck?' checked':''} onchange="toggleTask('${day.dateKey}','${t.id}')" onclick="event.stopPropagation()"><span>${t.label}</span></label>`;}).join('')}</div>`;
+    } else if(tasks.length>0&&day.status!=='setup'&&day.status!=='future'){
+      taskHtml=`<div class="task-progress">${doneCount}/${tasks.length} 完成</div>`;
+    }
+    block.innerHTML=`${bm[day.status]||''}<div class="block-time">${day.time}</div><div class="block-content">${day.content}</div>${day.tag?`<div class="block-tag">${day.tag}</div>`:''}${taskHtml}`;
+    col.appendChild(block); grid.appendChild(col);
+  });
+}
+
+function renderTags(){
+  const w=document.getElementById('tagBtns'); w.innerHTML='';
+  tags.forEach(t=>{ const b=document.createElement('button'); b.className=`tag-btn${selectedTags.includes(t)?' selected':''}`; b.textContent='#'+t; b.onclick=()=>{ selectedTags=selectedTags.includes(t)?selectedTags.filter(x=>x!==t):[...selectedTags,t]; renderTags(); }; w.appendChild(b); });
+}
+function renderJournal(){
+  const el=document.getElementById('journalEntries');
+  if(!data.journal.length){ el.innerHTML='<div style="font-family:Space Mono,monospace;font-size:11px;color:var(--text-dim);padding:20px 0;">// 尚無日誌記錄。開始你的第一篇研究日誌。</div>'; return; }
+  el.innerHTML=[...data.journal].reverse().map(e=>`<div class="journal-entry"><div class="entry-date">${e.date}</div><div class="entry-text">${e.text}</div>${e.tags&&e.tags.length?`<div class="entry-tags">${e.tags.map(t=>`<span class="tag">#${t}</span>`).join('')}</div>`:''}</div>`).join('');
+}
+function addJournalEntry(){
+  const inp=document.getElementById('journalInput'); const text=inp.value.trim(); if(!text)return;
+  const dateStr=new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  data.journal.push({text,date:dateStr,tags:[...selectedTags]}); saveData(); inp.value=''; selectedTags=[]; renderTags(); renderJournal(); updateStats();
+}
+
+let _realDate=null;
+function devLog(m){document.getElementById('devLog').textContent='// '+m;}
+function devSetDate(){
+  const val=document.getElementById('devDateInput').value; if(!val)return;
+  const[y,m,d]=val.split('-').map(Number); _realDate=_realDate||Date;
+  const fn=new _realDate(y,m-1,d,12,0,0);
+  window.Date=class extends _realDate{constructor(...a){if(a.length===0)super(y,m-1,d,12,0,0);else super(...a);}static now(){return fn.getTime();}static parse(s){return _realDate.parse(s);}static UTC(...a){return _realDate.UTC(...a);}};
+  document.getElementById('devModeIndicator').textContent=`[ 模擬中：${val} ]`; weekOffset=0; renderWeek(); updateStats(); devLog(`日期已設為 ${val}`);
+}
+function devJumpTo(s){document.getElementById('devDateInput').value=s;devSetDate();}
+function devResetDate(){if(_realDate)window.Date=_realDate;_realDate=null;document.getElementById('devModeIndicator').textContent='';weekOffset=0;renderWeek();updateStats();devLog('已還原為真實今天。');}
+function devClearAll(){if(!confirm('確定要清除所有打卡和日誌記錄嗎？'))return;localStorage.removeItem(STORAGE_KEY);data=loadData();renderCurriculum();renderWeek();renderJournal();updateStats();devLog('所有記錄已清除。');}
+function devDumpData(){console.log(JSON.stringify(data,null,2));devLog('資料已印至 Console（F12）。');}
+
+renderCurriculum(); renderWeek(); renderTags(); renderJournal(); updateStats();
+document.addEventListener('keydown',e=>{if(e.shiftKey&&e.key==='D'){const p=document.getElementById('devPanel');p.style.display=p.style.display==='none'?'block':'none';}});
+document.getElementById('journalInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addJournalEntry();}});
+</script>
+</body>
+</html>
